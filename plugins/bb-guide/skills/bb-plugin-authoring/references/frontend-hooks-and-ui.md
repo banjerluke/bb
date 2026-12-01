@@ -97,6 +97,7 @@ experimental_threadHref(id, options?), experimental_settingsHref(target?) }`; se
     with the queued message's or the thread composer's settings. Missing keys
     mean the corresponding picker has no selected value; `null` means this
     composer has no pickers. Use `isSubmittingBlocked` for submission readiness.
+  - Thread title: `experimental_threadTitle` / `experimental_setThreadTitle(title)` (new-thread composers only; `null` elsewhere, where setting throws); part of the draft, sent as `NewThreadRequest.title`, never makes the draft submittable.
   - Editing: `insert(parts, { at?, block? })` inserts text and pills at the
     current selection (default) or at `"end"`; `block: true` places the content
     on its own paragraph. `replace(next)` atomically sets text and mentions;

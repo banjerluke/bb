@@ -76,6 +76,7 @@ import {
   type PromptDraftController,
   type PromptDraftScope,
 } from "@/hooks/usePromptDraftStorage";
+import { threadTitleDraftController } from "@/lib/thread-title-draft";
 import { emptyPromptDraftState, isPromptDraftEmpty } from "@bb/client-core";
 import { useRouteState } from "@/hooks/useRouteState";
 import { useServerConnectionState } from "@/hooks/useServerConnectionState";
@@ -407,10 +408,11 @@ let composerVisualOwnerSequence = 0;
 interface ComposerReadTracking {
   draft: boolean;
   selection: boolean;
+  threadTitle: boolean;
 }
 
 function createComposerReadTracking(): ComposerReadTracking {
-  return { draft: false, selection: false };
+  return { draft: false, selection: false, threadTitle: false };
 }
 
 function trackComposerReads(
@@ -429,6 +431,9 @@ function trackComposerReads(
       }
       if (property === "selection") {
         tracking.selection = true;
+      }
+      if (property === "experimental_threadTitle") {
+        tracking.threadTitle = true;
       }
       return Reflect.get(target, property, receiver);
     },
@@ -646,6 +651,30 @@ export function useComposer(): PluginComposerApi {
     selectionSnapshot,
     getNoComposerSelection,
   );
+  const routeThreadTitle =
+    routeScope.kind === "new-thread"
+      ? threadTitleDraftController(routeDraft.storageKey)
+      : null;
+  const getThreadTitle =
+    composerHost === null ? routeThreadTitle?.get : composerHost.getThreadTitle;
+  const subscribeThreadTitle =
+    composerHost === null
+      ? routeThreadTitle?.subscribe
+      : composerHost.subscribeThreadTitle;
+  const subscribeToReadThreadTitle = useCallback(
+    (onChange: () => void) =>
+      subscribeThreadTitle === undefined
+        ? subscribeToNoComposerSelection()
+        : subscribeThreadTitle(() => {
+            if (readTracking.threadTitle) onChange();
+          }),
+    [readTracking, subscribeThreadTitle],
+  );
+  useSyncExternalStore(
+    subscribeToReadThreadTitle,
+    getThreadTitle ?? getNoComposerSelection,
+    getNoComposerSelection,
+  );
   const textEffectKey = composerHost?.textEffectKey ?? routeDraft.storageKey;
   useComposerEditorBridge(textEffectKey);
 
@@ -749,12 +778,20 @@ export function useComposer(): PluginComposerApi {
         getCurrent: routeDraft.getCurrent,
         setDraft: routeDraft.setDraft,
         focus: () => requestComposerFocus(routeDraft.storageKey),
+        ...(routeThreadTitle === null
+          ? {}
+          : {
+              getThreadTitle: routeThreadTitle.get,
+              setThreadTitle: routeThreadTitle.set,
+              subscribeThreadTitle: routeThreadTitle.subscribe,
+            }),
       },
     [
       composerHost,
       routeDraft.getCurrent,
       routeDraft.setDraft,
       routeDraft.storageKey,
+      routeThreadTitle,
       scope,
     ],
   );
@@ -785,6 +822,7 @@ export function useComposer(): PluginComposerApi {
 function createComposerDraftsStore(hosts: readonly PluginComposerHost[]) {
   let snapshot = hosts.map((host) => host.getCurrent());
   let selections = hosts.map((host) => host.getSelection?.() ?? null);
+  let threadTitles = hosts.map((host) => host.getThreadTitle?.() ?? null);
   return {
     subscribe(listener: () => void): () => void {
       const unsubscribes = hosts.flatMap((host) => [
@@ -792,6 +830,9 @@ function createComposerDraftsStore(hosts: readonly PluginComposerHost[]) {
         ...(host.subscribeSelection === undefined
           ? []
           : [host.subscribeSelection(listener)]),
+        ...(host.subscribeThreadTitle === undefined
+          ? []
+          : [host.subscribeThreadTitle(listener)]),
       ]);
       return () => {
         for (const unsubscribe of unsubscribes) unsubscribe();
@@ -800,14 +841,19 @@ function createComposerDraftsStore(hosts: readonly PluginComposerHost[]) {
     getSnapshot() {
       const next = hosts.map((host) => host.getCurrent());
       const nextSelections = hosts.map((host) => host.getSelection?.() ?? null);
+      const nextThreadTitles = hosts.map(
+        (host) => host.getThreadTitle?.() ?? null,
+      );
       if (
         next.some((draft, index) => draft !== snapshot[index]) ||
         nextSelections.some(
           (selection, index) => selection !== selections[index],
-        )
+        ) ||
+        nextThreadTitles.some((title, index) => title !== threadTitles[index])
       ) {
         snapshot = next;
         selections = nextSelections;
+        threadTitles = nextThreadTitles;
       }
       return snapshot;
     },

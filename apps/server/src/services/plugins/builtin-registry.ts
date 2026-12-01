@@ -240,6 +240,11 @@ export const BUILTIN_PLUGINS = [
     pluginId: "bb--server-switcher",
     defaultEnabled: false,
   },
+  {
+    name: "thread-title",
+    pluginId: "bb--thread-title",
+    defaultEnabled: false,
+  },
 ].map((plugin): BundledPluginDefinition => ({
   ...plugin,
   autoInstall: true,

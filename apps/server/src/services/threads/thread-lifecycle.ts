@@ -682,7 +682,7 @@ export async function requestThreadStart(
     command,
     hostId: args.environment.hostId,
     sourceThreadStatus: args.thread.status,
-    syncTitle: args.syncGeneratedTitle,
+    syncTitle: args.syncTitle,
     threadId: args.thread.id,
   });
   if (outcome === null) {

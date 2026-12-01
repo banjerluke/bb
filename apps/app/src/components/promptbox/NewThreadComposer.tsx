@@ -136,6 +136,11 @@ import {
 } from "@/lib/route-paths";
 import { sdk } from "@/lib/sdk";
 import {
+  submittedThreadTitle,
+  threadTitleDraftController,
+  type ThreadTitleDraftController,
+} from "@/lib/thread-title-draft";
+import {
   buildReuseThreadOptions,
   resolveHostEnvironmentProvider,
   resolveNewThreadHostEnvironmentProvider,
@@ -727,6 +732,8 @@ async function submitNewThreadRequest({
   request,
   submittedDraft,
   promptDraft,
+  submittedTitleDraft,
+  threadTitleDraft,
   onSubmit,
   clearReuseEnvironment,
   isSubmittingRef,
@@ -736,6 +743,8 @@ async function submitNewThreadRequest({
   request: NewThreadRequest;
   submittedDraft: PromptDraftState;
   promptDraft: PromptDraftController;
+  submittedTitleDraft: string;
+  threadTitleDraft: ThreadTitleDraftController;
   onSubmit: (request: NewThreadRequest) => void | Promise<void>;
   clearReuseEnvironment: () => void;
   isSubmittingRef: RefObject<boolean>;
@@ -745,6 +754,8 @@ async function submitNewThreadRequest({
   isSubmittingRef.current = true;
   setIsSubmitting(true);
   setAttachmentError(null);
+  const clearedSubmittedTitle =
+    threadTitleDraft.clearIfCurrentMatches(submittedTitleDraft);
   try {
     await sendPromptDraft(promptDraft, submittedDraft, async () => {
       await onSubmit(request);
@@ -758,6 +769,9 @@ async function submitNewThreadRequest({
         failure_reason: operationFailureReason(submitError),
       },
     });
+    if (clearedSubmittedTitle) {
+      threadTitleDraft.restoreIfEmpty(submittedTitleDraft);
+    }
     throw submitError;
   } finally {
     isSubmittingRef.current = false;
@@ -1235,6 +1249,7 @@ export function NewThreadComposer({
   );
 
   const promptDraft = usePromptDraftController(draftStorage);
+  const threadTitleDraft = threadTitleDraftController(promptDraft.storageKey);
   const textEffects = useComposerTextEffects(promptDraft.storageKey);
   const promptOptionDraftSnapshotRef = useRef<PromptDraftState | null>(null);
   const snapshotDraftBeforeOptionChange = useCallback(() => {
@@ -1888,6 +1903,8 @@ export function NewThreadComposer({
       { sendAt, pluginSubmission }: ComposerSubmitExtras,
     ) => {
       const submittedDraft = promptDraft.getCurrent();
+      const submittedTitleDraft = threadTitleDraft.get();
+      const title = submittedThreadTitle(submittedTitleDraft);
       const input = promptDraftToInput(submittedDraft);
       if (
         blockedReason !== null ||
@@ -1929,11 +1946,14 @@ export function NewThreadComposer({
         input,
         ...(sendAt === undefined ? {} : { sendAt }),
         ...(pluginSubmission === undefined ? {} : { pluginSubmission }),
+        ...(title === undefined ? {} : { title }),
       };
       await submitNewThreadRequest({
         request,
         submittedDraft,
         promptDraft,
+        submittedTitleDraft,
+        threadTitleDraft,
         onSubmit,
         clearReuseEnvironment,
         isSubmittingRef,
@@ -1960,6 +1980,7 @@ export function NewThreadComposer({
       supportsServiceTier,
       setIsSubmitting,
       setAttachmentError,
+      threadTitleDraft,
     ],
   );
 
@@ -2092,6 +2113,9 @@ export function NewThreadComposer({
       subscribeDraft: promptDraft.subscribe,
       getSelection,
       subscribeSelection,
+      getThreadTitle: threadTitleDraft.get,
+      setThreadTitle: threadTitleDraft.set,
+      subscribeThreadTitle: threadTitleDraft.subscribe,
       setDraft: promptDraft.setDraft,
       focus: focusPromptBox,
       sendsOnEnter: true,
@@ -2107,6 +2131,7 @@ export function NewThreadComposer({
       promptDraft.subscribe,
       setSelection,
       subscribeSelection,
+      threadTitleDraft,
     ],
   );
 
