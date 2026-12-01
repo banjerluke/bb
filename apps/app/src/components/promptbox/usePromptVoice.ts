@@ -8,23 +8,11 @@ import {
   type PromptVoiceDraftTarget,
 } from "./prompt-voice-intent";
 
-async function requestVoiceTranscription({
-  file,
-  promptContext,
-  signal,
-}: {
-  file: File;
-  promptContext?: string;
-  signal?: AbortSignal;
-}): Promise<string> {
-  const transcription = await transcribeVoiceInput(file, promptContext, signal);
-  return transcription.text;
-}
-
 export function usePromptVoice(
   promptBoxRef: RefObject<PromptBoxHandle | null>,
   draft: PromptVoiceDraftTarget | undefined,
   recordingKey: string | null,
+  threadId: string | null,
 ): PromptVoiceConfig {
   const mountedRef = useRef(true);
   useEffect(() => {
@@ -42,6 +30,20 @@ export function usePromptVoice(
         draft,
       }),
     [draft, promptBoxRef],
+  );
+
+  const requestVoiceTranscription = useCallback(
+    async ({
+      file,
+      promptContext,
+      signal,
+    }: {
+      file: File;
+      promptContext?: string;
+      signal?: AbortSignal;
+    }) =>
+      (await transcribeVoiceInput(file, promptContext, threadId, signal)).text,
+    [threadId],
   );
 
   const getPromptContext = useCallback(

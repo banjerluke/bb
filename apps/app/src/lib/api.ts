@@ -222,7 +222,8 @@ async function postMultipart<T>(
 
 export async function transcribeVoiceInput(
   file: File,
-  prompt?: string,
+  prompt: string | undefined,
+  threadId: string | null,
   signal?: AbortSignal,
 ): Promise<SystemVoiceTranscriptionResponse> {
   const trimmedPrompt = prompt?.trim();
@@ -230,7 +231,10 @@ export async function transcribeVoiceInput(
     apiClient.system["voice-transcription"].$url(),
     file,
     signal,
-    trimmedPrompt ? { prompt: trimmedPrompt } : undefined,
+    {
+      ...(trimmedPrompt ? { prompt: trimmedPrompt } : {}),
+      ...(threadId === null ? {} : { threadId }),
+    },
   );
 }
 

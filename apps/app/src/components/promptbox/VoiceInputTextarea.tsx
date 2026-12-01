@@ -42,7 +42,7 @@ export function VoiceInputTextarea({
     onTranscribe: async ({ file, signal }) => {
       if (!mountedRef.current)
         throw new DOMException("Cancelled", "AbortError");
-      const result = await transcribeVoiceInput(file, undefined, signal);
+      const result = await transcribeVoiceInput(file, undefined, null, signal);
       if (!mountedRef.current)
         throw new DOMException("Cancelled", "AbortError");
       return result.text;

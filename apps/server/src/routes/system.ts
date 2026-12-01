@@ -111,6 +111,11 @@ interface SystemConfigRequest {
   header(name: string): string | undefined;
 }
 
+function formThreadId(value: FormDataEntryValue | null): string | null {
+  const threadId = typeof value === "string" ? value.trim() : "";
+  return threadId.length > 0 ? threadId : null;
+}
+
 function firstForwardedValue(value: string | undefined): string | undefined {
   return value?.split(",", 1)[0]?.trim() || undefined;
 }
@@ -720,6 +725,7 @@ export function registerSystemRoutes(
           typeof formData.get("prompt") === "string"
             ? String(formData.get("prompt"))
             : undefined,
+        threadId: formThreadId(formData.get("threadId")),
         signal: context.req.raw.signal,
       }),
     });

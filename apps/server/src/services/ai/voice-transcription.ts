@@ -5,6 +5,7 @@ import { isAiTaskAvailable, runAiTask } from "./ai-tasks.js";
 interface TranscribeVoiceInputArgs {
   file: File;
   prompt?: string;
+  threadId: string | null;
   signal: AbortSignal;
 }
 
@@ -41,7 +42,11 @@ export async function transcribeVoiceInput(
       if (service.transcribe === null) {
         throw new Error("This service does not transcribe audio");
       }
-      return service.transcribe(args.file, { signal, hint });
+      return service.transcribe(args.file, {
+        signal,
+        hint,
+        threadId: args.threadId,
+      });
     },
     accept: (raw) => (typeof raw === "string" ? raw.trim() : null),
   });

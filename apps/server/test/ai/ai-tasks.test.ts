@@ -189,6 +189,7 @@ describe("AI task routing", () => {
               ? service.transcribe!(new File(["audio"], "voice.webm"), {
                   signal,
                   hint: null,
+                  threadId: null,
                 })
               : service.complete!(PROMPT, { signal }),
           accept: (value) => value,

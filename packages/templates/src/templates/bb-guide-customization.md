@@ -427,8 +427,9 @@ Sidebar width and open state are per window and stay local to the browser.
 Host files and voice transcription
 
 bb file read|write|list|paths|mkdir|move|remove ...
-bb voice transcribe <audio-file> [--type <mime>] [--prompt <context>]
---type defaults to audio/webm
+bb voice transcribe <audio-file> [--type <mime>] [--prompt <context>] [--thread <id>]
+--type defaults to audio/webm; --thread names the thread being dictated into,
+which voice services may read for vocabulary
 
 `bb file` supports `--host` for remote machines and `--root` on mutating
 commands to confine access beneath an absolute directory. `bb file write`

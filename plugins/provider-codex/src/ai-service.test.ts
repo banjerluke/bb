@@ -89,6 +89,7 @@ describe("Codex AI service", () => {
       codex.transcribe(audio, {
         signal: new AbortController().signal,
         hint: null,
+        threadId: null,
       }),
     ).rejects.toThrow("Recordings over 20 MB are too large to transcribe");
     expect(codex.calls).toEqual([]);
@@ -104,6 +105,7 @@ describe("Codex AI service", () => {
       codex.transcribe(audio, {
         signal: new AbortController().signal,
         hint: "bb",
+        threadId: null,
       }),
     ).resolves.toBe("hello");
     expect(codex.calls[0]?.input).toMatchObject({

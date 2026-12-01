@@ -30,10 +30,12 @@ async function postVoice(
   harness: TestAppHarness,
   file: File,
   prompt?: string,
+  threadId?: string,
 ): Promise<Response> {
   const form = new FormData();
   form.set("file", file);
   if (prompt !== undefined) form.set("prompt", prompt);
+  if (threadId !== undefined) form.set("threadId", threadId);
   return harness.app.request("/api/v1/system/voice-transcription", {
     body: form,
     method: "POST",
@@ -57,16 +59,25 @@ describe("voice transcription", () => {
     });
   });
 
-  it("passes the audio file and trimmed hint to the selected service", async () => {
+  it("passes the audio file, trimmed hint and thread to the selected service", async () => {
     await withTestHarness({}, async (harness) => {
       const codex = registerCodexVoice(harness, async () => "  hello there \n");
 
-      const response = await postVoice(harness, voiceFile(), "  bb, Codex  ");
+      const response = await postVoice(
+        harness,
+        voiceFile(),
+        "  bb, Codex  ",
+        "thr_dictated",
+      );
       expect(response.status).toBe(200);
       await expect(response.json()).resolves.toEqual({ text: "hello there" });
       expect(codex.transcribeCalls).toHaveLength(1);
       expect(codex.transcribeCalls[0]?.audio.name).toBe("prompt.webm");
       expect(codex.transcribeCalls[0]?.options.hint).toBe("bb, Codex");
+      expect(codex.transcribeCalls[0]?.options.threadId).toBe("thr_dictated");
+
+      await postVoice(harness, voiceFile());
+      expect(codex.transcribeCalls[1]?.options.threadId).toBeNull();
     });
   });
 
@@ -75,6 +86,7 @@ describe("voice transcription", () => {
       await expect(
         transcribeVoiceInput(harness.deps, {
           file: voiceFile(),
+          threadId: null,
           signal: new AbortController().signal,
         }),
       ).rejects.toMatchObject({
@@ -88,6 +100,7 @@ describe("voice transcription", () => {
       await expect(
         transcribeVoiceInput(harness.deps, {
           file: voiceFile(),
+          threadId: null,
           signal: new AbortController().signal,
         }),
       ).rejects.toMatchObject({
@@ -99,6 +112,7 @@ describe("voice transcription", () => {
       await expect(
         transcribeVoiceInput(harness.deps, {
           file: voiceFile(),
+          threadId: null,
           signal: new AbortController().signal,
         }),
       ).rejects.toMatchObject({ status: 501 });
@@ -121,6 +135,7 @@ describe("voice transcription", () => {
 
       const pending = transcribeVoiceInput(harness.deps, {
         file: voiceFile(),
+        threadId: null,
         signal: controller.signal,
       });
       await vi.waitFor(() => expect(serviceSignal).toBeDefined());

@@ -188,6 +188,7 @@ export const NewThreadPromptBoxUI = memo(function NewThreadPromptBoxUI({
       ? { ...pluginComposerHost, submit: () => onSubmit() }
       : undefined,
     pluginComposerHost ? composerScopeIdentity(pluginComposerHost.scope) : null,
+    null,
   );
   const [composerLayout, setComposerLayout] =
     useState<ComposerView["layout"]>("expanded");

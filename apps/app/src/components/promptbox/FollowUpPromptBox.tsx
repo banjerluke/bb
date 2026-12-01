@@ -307,6 +307,9 @@ function FollowUpPromptBoxWithComposer({
         }
       : (pluginComposerHost ?? undefined),
     composerScope ? composerScopeIdentity(composerScope) : null,
+    composerScope === null || composerScope.kind === "new-thread"
+      ? null
+      : composerScope.threadId,
   );
   const isCompactViewport = useIsCompactViewport();
   const isPointerCoarse = usePointerCoarse();

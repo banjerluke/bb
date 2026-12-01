@@ -98,6 +98,7 @@ export type SystemCliCommandStatusResult = SystemCliCommandStatus;
 export interface SystemVoiceTranscriptionArgs {
   file: Blob;
   prompt?: string;
+  threadId?: string;
   signal?: AbortSignal;
 }
 
@@ -384,6 +385,7 @@ export function createSystemArea(args: CreateSdkAreaArgs): SystemArea {
       const form = new FormData();
       form.set("file", input.file);
       if (input.prompt !== undefined) form.set("prompt", input.prompt);
+      if (input.threadId !== undefined) form.set("threadId", input.threadId);
       const baseUrl = transport.baseUrl.replace(/\/$/u, "");
       const response = await transport.resolve(
         transport.fetch(`${baseUrl}/api/v1/system/voice-transcription`, {

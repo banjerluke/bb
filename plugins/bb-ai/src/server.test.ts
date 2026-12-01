@@ -417,7 +417,11 @@ describe("bb cloud voice input", () => {
       fetch: () => TRANSCRIBED,
     });
     await expect(
-      transcribe(recording(4), { signal, hint: "useVoiceInput" }),
+      transcribe(recording(4), {
+        signal,
+        hint: "useVoiceInput",
+        threadId: null,
+      }),
     ).resolves.toBe("rename the voice hook");
     expect(fetchCalls).toEqual([
       {
@@ -437,7 +441,7 @@ describe("bb cloud voice input", () => {
   it("refuses without sending while off, too large, or in an unknown format", async () => {
     const off = await setup({ enabled: false, fetch: () => TRANSCRIBED });
     await expect(
-      off.transcribe(recording(4), { signal, hint: null }),
+      off.transcribe(recording(4), { signal, hint: null, threadId: null }),
     ).rejects.toThrow(BB_CLOUD_OFF_MESSAGE);
     expect(off.fetchCalls).toEqual([]);
 
@@ -445,12 +449,17 @@ describe("bb cloud voice input", () => {
       fetch: () => TRANSCRIBED,
     });
     await expect(
-      transcribe(recording(TRANSCRIBE_MAX_BYTES + 1), { signal, hint: null }),
+      transcribe(recording(TRANSCRIBE_MAX_BYTES + 1), {
+        signal,
+        hint: null,
+        threadId: null,
+      }),
     ).rejects.toThrow("Recordings over 10 MB are too large for bb cloud");
     await expect(
       transcribe(recording(4, "audio/x-matroska", "clip.mkv"), {
         signal,
         hint: null,
+        threadId: null,
       }),
     ).rejects.toThrow("bb cloud can't transcribe audio/x-matroska audio");
     expect(fetchCalls).toEqual([]);
@@ -459,7 +468,7 @@ describe("bb cloud voice input", () => {
   it("marks the budget used up from a transcription answer too", async () => {
     const { transcribe, status } = await setup({ fetch: () => EXHAUSTED });
     await expect(
-      transcribe(recording(4), { signal, hint: null }),
+      transcribe(recording(4), { signal, hint: null, threadId: null }),
     ).rejects.toThrow("Today's bb cloud limit is used up");
     await expect(status()).resolves.toEqual({
       ready: false,

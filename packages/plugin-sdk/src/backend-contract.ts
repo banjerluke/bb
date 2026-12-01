@@ -464,8 +464,7 @@ export interface PluginEnvironmentProviderRequirements {
  * as the caller's error, before a thread or an environment row exists.
  */
 export type PluginEnvironmentValidateDecision =
-  | { action: "accept" }
-  | { action: "refuse"; message: string };
+  { action: "accept" } | { action: "refuse"; message: string };
 
 /**
  * Resource operations for one place a thread can run. Core persists progress,
@@ -518,8 +517,7 @@ export interface PluginEnvironments {
 }
 
 export type PluginMachineValidateDecision =
-  | { action: "accept" }
-  | { action: "refuse"; message: string };
+  { action: "accept" } | { action: "refuse"; message: string };
 
 export type PluginMachineProviderDeclaration<
   Inputs extends
@@ -534,10 +532,7 @@ export interface ServerAccessGrant {
 }
 
 export type ServerAccessRouteKind =
-  | "local-network"
-  | "private-overlay"
-  | "relay"
-  | "custom";
+  "local-network" | "private-overlay" | "relay" | "custom";
 
 export interface ServerAccessProviderDeclaration {
   id: string;
@@ -843,8 +838,7 @@ export interface ThreadDeleteFinalizeHookContext {
  * threads are removed without it.
  */
 export type ThreadDeleteFinalizeHookDecision =
-  | { action: "proceed" }
-  | { action: "wait" };
+  { action: "proceed" } | { action: "wait" };
 
 export type PluginHookName = keyof PluginHookSignatures;
 
@@ -1228,8 +1222,7 @@ export type PluginAgentToolContentPart =
   | { type: "image"; data: string; mimeType: string };
 
 export type PluginAgentToolResult =
-  | string
-  | { content: PluginAgentToolContentPart[]; isError?: boolean };
+  string | { content: PluginAgentToolContentPart[]; isError?: boolean };
 
 /** Per-call context handed to a native tool's execute. */
 export interface PluginAgentToolContext {
@@ -1410,14 +1403,7 @@ export type PluginProviderPermissionMode = "accept-edits" | "auto" | "full";
  * from the provider's model list at runtime.
  */
 export type PluginProviderReasoningLevel =
-  | "none"
-  | "low"
-  | "medium"
-  | "high"
-  | "xhigh"
-  | "ultracode"
-  | "max"
-  | "ultra";
+  "none" | "low" | "medium" | "high" | "xhigh" | "ultracode" | "max" | "ultra";
 
 /**
  * Composer actions a provider supports, by name only. The skills
@@ -2120,6 +2106,12 @@ export interface PluginAiTranscribeOptions {
    * services that accept a transcription prompt; `null` when there is none.
    */
   readonly hint: string | null;
+  /**
+   * The thread the speaker is dictating into, so a service can read its
+   * conversation for vocabulary; `null` for a new thread or the CLI without
+   * `--thread`.
+   */
+  readonly threadId: string | null;
 }
 
 /**
