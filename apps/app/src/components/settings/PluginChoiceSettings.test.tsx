@@ -9,6 +9,8 @@ import {
 } from "@testing-library/react";
 import { createStore, Provider as JotaiProvider } from "jotai";
 import { afterEach, describe, expect, it } from "vitest";
+import { fileOpenerPreferenceAtom } from "@/lib/file-opener-preference";
+import { DOWNLOAD_FILE_OPENER_PREFERENCE } from "@/lib/plugin-slot-resolvers";
 import {
   codeFencePicksAtom,
   messageDirectivePicksAtom,
@@ -54,11 +56,21 @@ async function choose(trigger: HTMLElement, option: RegExp) {
 }
 
 describe("plugin choice settings", () => {
-  it("shows nothing when no slot or key has a choice to make", () => {
-    renderChoices();
-    expect(screen.queryByText("File openers")).toBeNull();
+  it("offers only the PDF opener row, with Download, when no plugin adds a choice", async () => {
+    const store = renderChoices();
     expect(screen.queryByText("Markdown")).toBeNull();
-    expect(screen.queryAllByRole("button")).toHaveLength(0);
+    const [row, ...others] = screen.queryAllByRole("button");
+    expect(others).toHaveLength(0);
+    if (row === undefined) throw new Error("no PDF row");
+    expect(row.getAttribute("aria-label")).toBe("Plugin for .pdf files");
+    expect(row.textContent).toContain("Automatic");
+
+    await choose(row, /^Download/u);
+
+    expect(store.get(fileOpenerPreferenceAtom)).toEqual({
+      pdf: DOWNLOAD_FILE_OPENER_PREFERENCE,
+    });
+    expect(row.textContent).toContain("Download");
   });
 
   it("switches every language two shell renderers share from one row", async () => {

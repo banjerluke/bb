@@ -50,7 +50,7 @@ afterEach(() => {
 });
 
 describe("useSettingsSearchConditions", () => {
-  it("meets no condition in a plain browser on localhost without plugins", () => {
+  it("meets only the PDF file opener condition in a plain browser on localhost without plugins", () => {
     jsdom.reconfigure({ url: LOCAL_URL });
 
     expect(
@@ -58,7 +58,7 @@ describe("useSettingsSearchConditions", () => {
         cliCommandSupported: false,
         performanceDiagnosticsAvailable: false,
       }),
-    ).toEqual([]);
+    ).toEqual(["fileOpeners"]);
   });
 
   it("meets the conditions the server, the address, and plugins satisfy", () => {

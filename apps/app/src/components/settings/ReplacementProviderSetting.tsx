@@ -31,6 +31,7 @@ export function ReplacementProviderSetting({
   builtIn,
   rule,
   slots,
+  extraOptions = [],
   value,
   onSelect,
 }: {
@@ -40,6 +41,7 @@ export function ReplacementProviderSetting({
   builtIn: BuiltInChoice | null;
   rule: ExclusiveRule;
   slots: readonly ReplacementProviderSlot[];
+  extraOptions?: readonly ChoiceDropdownOption[];
   value: string;
   onSelect: (value: string) => void;
 }) {
@@ -50,7 +52,7 @@ export function ReplacementProviderSetting({
     rule.automatic === "ranked"
       ? findAutomaticReplacement(slots, bbPluginIds)
       : undefined;
-  if (slots.length === 0) return null;
+  if (slots.length === 0 && extraOptions.length === 0) return null;
   const automaticOption: ChoiceDropdownOption =
     rule.automatic === "none"
       ? {
@@ -107,8 +109,11 @@ export function ReplacementProviderSetting({
     ...(rule.builtin && builtIn !== null
       ? [{ key: BUILT_IN_REPLACEMENT_PROVIDER, ...builtIn }]
       : []),
+    ...extraOptions,
   ];
-  const effective = effectiveReplacementPreference(slots, value, rule);
+  const effective = extraOptions.some((option) => option.key === value)
+    ? value
+    : effectiveReplacementPreference(slots, value, rule);
   const selected =
     options.find((option) => option.key === effective) ?? automaticOption;
 

@@ -27,6 +27,8 @@ import {
 } from "@/lib/plugin-replacement-preference";
 import { getPluginDisplayName } from "@/lib/plugin-logos";
 import { usePluginSlotKind } from "@/lib/plugin-slots";
+import { DOWNLOAD_FILE_OPENER_PREFERENCE } from "@/lib/plugin-slot-resolvers";
+import type { ChoiceDropdownOption } from "./ChoiceDropdownSetting";
 import {
   ReplacementProviderSetting,
   type BuiltInChoice,
@@ -61,12 +63,29 @@ interface KeyedChoice {
   noun: (keys: readonly string[]) => string;
   description: string | null;
   claimantsByKey: ReadonlyMap<string, readonly ChoiceClaimant[]>;
+  extraOptions: (key: string) => readonly ChoiceDropdownOption[];
   atom: PickMapAtom;
   rule: ExclusiveRule;
   builtIn: BuiltInChoice | null;
 }
 
 const BB_BUILT_IN = "bb (built-in)";
+
+const NO_EXTRA_OPTIONS: readonly ChoiceDropdownOption[] = [];
+const PDF_DOWNLOAD_OPTIONS: readonly ChoiceDropdownOption[] = [
+  {
+    key: DOWNLOAD_FILE_OPENER_PREFERENCE,
+    title: "Download",
+    description: "Saves the PDF to your device instead of opening it in bb.",
+  },
+];
+
+function withBuiltInFileOpenerKeys(
+  claimantsByKey: ReadonlyMap<string, readonly ChoiceClaimant[]>,
+): ReadonlyMap<string, readonly ChoiceClaimant[]> {
+  if (claimantsByKey.has("pdf")) return claimantsByKey;
+  return new Map([...claimantsByKey, ["pdf", []]]);
+}
 
 function groupByKey<Registration extends { pluginId: string; id: string }>(
   registrations: readonly Registration[],
@@ -195,11 +214,15 @@ export function usePluginChoices(): PluginChoices {
     kind: "keyed",
     noun: (keys) => `${keys.map((key) => `.${key}`).join(", ")} files`,
     description: null,
-    claimantsByKey: groupByKey(
-      fileOpenerSlots,
-      (opener) => opener.extensions,
-      (opener) => opener,
+    claimantsByKey: withBuiltInFileOpenerKeys(
+      groupByKey(
+        fileOpenerSlots,
+        (opener) => opener.extensions,
+        (opener) => opener,
+      ),
     ),
+    extraOptions: (key) =>
+      key === "pdf" ? PDF_DOWNLOAD_OPTIONS : NO_EXTRA_OPTIONS,
     atom: fileOpenerPreferenceAtom,
     rule: REPLACEMENT_RULE,
     builtIn: { title: "Built-in preview", description: "bb's file preview." },
@@ -217,6 +240,7 @@ export function usePluginChoices(): PluginChoices {
         title: getPluginDisplayName(renderer.pluginId),
       }),
     ),
+    extraOptions: () => NO_EXTRA_OPTIONS,
     atom: codeFencePicksAtom,
     rule: REPLACEMENT_RULE,
     builtIn: { title: BB_BUILT_IN, description: "bb's code block." },
@@ -234,6 +258,7 @@ export function usePluginChoices(): PluginChoices {
         title: getPluginDisplayName(directive.pluginId),
       }),
     ),
+    extraOptions: () => NO_EXTRA_OPTIONS,
     atom: messageDirectivePicksAtom,
     rule: NO_AUTOMATIC_RULE,
     builtIn: {
@@ -269,7 +294,7 @@ export function FileOpenerChoicesSection() {
   return (
     <SettingsSection
       title={FILE_OPENERS_TITLE}
-      description="Automatically use matching plugins, or choose a viewer for each file type. Right-click a file link for a one-off choice."
+      description="Automatically use matching plugins, or choose a viewer for each file type. Thread file links offer one-off choices."
     >
       <div className="space-y-5">
         <KeyedChoiceRows choice={fileOpeners} />
@@ -320,16 +345,26 @@ function KeyedChoiceRows({ choice }: { choice: KeyedChoice }) {
   const [picks, setPicks] = useAtom(choice.atom);
   const groups = new Map<
     string,
-    { keys: string[]; claimants: readonly ChoiceClaimant[]; pick: string }
+    {
+      keys: string[];
+      claimants: readonly ChoiceClaimant[];
+      extraOptions: readonly ChoiceDropdownOption[];
+      pick: string;
+    }
   >();
   for (const [key, claimants] of [...choice.claimantsByKey].sort(
     ([left], [right]) => left.localeCompare(right),
   )) {
     const pick = picks[key] ?? AUTOMATIC_REPLACEMENT_PROVIDER;
-    const groupKey = `${claimantSetKey(claimants)}\n${pick}`;
+    const extraOptions = choice.extraOptions(key);
+    const groupKey = [
+      claimantSetKey(claimants),
+      ...extraOptions.map((option) => option.key),
+      pick,
+    ].join("\n");
     const group = groups.get(groupKey);
     if (group === undefined) {
-      groups.set(groupKey, { keys: [key], claimants, pick });
+      groups.set(groupKey, { keys: [key], claimants, extraOptions, pick });
     } else {
       group.keys.push(key);
     }
@@ -349,6 +384,7 @@ function KeyedChoiceRows({ choice }: { choice: KeyedChoice }) {
             : choice.rule
         }
         slots={group.claimants}
+        extraOptions={group.extraOptions}
         value={group.pick}
         onSelect={(selection) =>
           setPicks((previous) => {

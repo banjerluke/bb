@@ -10,6 +10,7 @@ import {
   replacementProviderKey,
 } from "./plugin-replacement-preference";
 import {
+  DOWNLOAD_FILE_OPENER_PREFERENCE,
   resolveComposerActions,
   resolveComposerBanners,
   resolveComposerDraftObservers,
@@ -19,6 +20,7 @@ import {
   resolveMessageDirectiveRegistry,
   resolvePendingInteraction,
   resolveReplacement,
+  shouldDownloadWithFileOpenerPreference,
 } from "./plugin-slot-resolvers";
 
 const SETTLED_BOOT = {
@@ -268,5 +270,48 @@ describe("replacement resolvers", () => {
         path: "README.md",
       }),
     ).toEqual({ kind: "plugin", registration: second });
+  });
+
+  it("downloads only for the saved choice or an explicit one-off override", () => {
+    const picks = { pdf: DOWNLOAD_FILE_OPENER_PREFERENCE };
+
+    expect(
+      shouldDownloadWithFileOpenerPreference({
+        path: "report.PDF",
+        picks,
+      }),
+    ).toBe(true);
+    expect(
+      shouldDownloadWithFileOpenerPreference({
+        path: "report.pdf",
+        picks,
+        override: "builtin",
+      }),
+    ).toBe(false);
+    expect(
+      shouldDownloadWithFileOpenerPreference({
+        path: "notes.txt",
+        picks,
+        override: "download",
+      }),
+    ).toBe(true);
+  });
+
+  it("keeps a saved download choice from falling through to a plugin opener", () => {
+    const pdfOpener: PluginFileOpenerSlot = {
+      pluginId: "pdf-viewer",
+      generation: 1,
+      id: "pdf",
+      title: "PDF Viewer",
+      extensions: ["pdf"],
+      component: Component,
+    };
+    expect(
+      openerFor({
+        registrations: [pdfOpener],
+        picks: { pdf: DOWNLOAD_FILE_OPENER_PREFERENCE },
+        path: "report.pdf",
+      }),
+    ).toEqual({ kind: "owner" });
   });
 });

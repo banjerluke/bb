@@ -216,7 +216,7 @@ export const uiPreferenceDefinitions = {
   "fileOpener.byExtension": defineUiPreference(
     pickMapSchema,
     {},
-    `File opener per extension, as JSON such as {"md":"simple-notes/docs"}: a plugin key or __builtin__ for bb's preview. An extension that is not listed uses Automatic: the first opener from a plugin you installed (by plugin id), then bb's own (bundled or from bb's official marketplace), then bb's preview. ${EXCLUSIVE_PICK_RULE}`,
+    `File opener per extension, as JSON such as {"md":"simple-notes/docs"}: a plugin key, __builtin__ for bb's preview, or, for pdf only, __download__ to save the file instead of opening it. An extension that is not listed uses Automatic: the first opener from a plugin you installed (by plugin id), then bb's own (bundled or from bb's official marketplace), then bb's preview. ${EXCLUSIVE_PICK_RULE}`,
   ),
   "codeFence.byLanguage": defineUiPreference(
     pickMapSchema,
